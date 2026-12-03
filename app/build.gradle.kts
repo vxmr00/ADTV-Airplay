@@ -63,7 +63,8 @@ android {
 
     buildTypes {
         debug {
-            ndk { abiFilters += allAbis }
+            // + x86: Android TV emulator images are 32-bit x86 (CI smoke test)
+            ndk { abiFilters += allAbis + "x86" }
         }
         release {
             isMinifyEnabled = true
