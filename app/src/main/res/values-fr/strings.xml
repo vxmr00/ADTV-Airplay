@@ -194,4 +194,23 @@
     <string name="tv_connecting">Connexion en cours…</string>
     <string name="tv_stopped_hint">Démarrez le serveur pour que la télé soit visible depuis vos appareils Apple.</string>
     <string name="tv_error_hint">Vérifiez la connexion Wi-Fi, puis relancez le serveur.</string>
+
+    <!-- Mises à jour -->
+    <string name="update_section">Mises à jour</string>
+    <string name="update_current">Version installée : %1$s</string>
+    <string name="update_check">Rechercher une mise à jour</string>
+    <string name="update_checking">Recherche en cours…</string>
+    <string name="update_up_to_date">Vous avez la dernière version</string>
+    <string name="update_available">Mise à jour disponible</string>
+    <string name="update_available_short">Mise à jour</string>
+    <string name="update_available_desc">La version %1$s est disponible.</string>
+    <string name="update_install">Installer</string>
+    <string name="update_later">Plus tard</string>
+    <string name="update_retry">Réessayer</string>
+    <string name="update_downloading">Téléchargement… %1$d %%</string>
+    <string name="update_downloading_indeterminate">Téléchargement…</string>
+    <string name="update_installing">Ouverture de l’installateur…</string>
+    <string name="update_failed">Échec de la mise à jour : %1$s</string>
+    <string name="update_permission_title">Autoriser l’installation</string>
+    <string name="update_permission_desc">Pour installer les mises à jour, autorisez cette appli à installer des applis inconnues dans les paramètres de la télé, puis revenez ici.</string>
 </resources>

@@ -21,6 +21,8 @@ if adb root >/dev/null 2>&1; then
 fi
 
 adb install -r -g "$APK" || exit 1
+# the debug build is older than the published release: lets the updater flow be exercised
+adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow || true
 adb logcat -c
 
 key() { for k in "$@"; do adb shell input keyevent "$k"; sleep 0.6; done; }
@@ -30,7 +32,7 @@ adb shell am start -n "$PKG/$ACT"
 shot 01-accueil 10
 
 # top bar: settings is the right-most button
-key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
+key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
 shot 02-focus-reglages 2
 key KEYCODE_DPAD_CENTER
 shot 03-reglages 4
@@ -45,14 +47,16 @@ shot 05-reglages-bas 2
 key KEYCODE_BACK
 shot 05b-retour-accueil 3
 
-key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT KEYCODE_DPAD_CENTER
+key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT KEYCODE_DPAD_CENTER
 shot 06-journaux 4
 key KEYCODE_BACK
 
 # now playing (debug-only demo session with a fake track)
 adb shell am force-stop "$PKG"
 adb shell am start -n "$PKG/$ACT" --ez demo true
-shot 07-lecture 10
+shot 07-lecture 6
+# demo mode changes the sender volume ~8 s after start: the overlay must show
+shot 07b-volume 4
 key KEYCODE_DPAD_RIGHT
 shot 08-lecture-focus-suivant 2
 
@@ -61,6 +65,18 @@ key KEYCODE_HOME
 sleep 3
 adb shell am start -n "$PKG/$ACT"
 shot 09-retour-lecture 5
+
+# in-app update: pill -> dialog -> download -> system installer prompt (left unconfirmed)
+key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT
+shot 10-focus-mise-a-jour 2
+key KEYCODE_DPAD_CENTER
+shot 11-dialogue-mise-a-jour 3
+key KEYCODE_DPAD_CENTER
+shot 12-telechargement 4
+shot 13-installateur 30
+key KEYCODE_BACK
+sleep 2
+key KEYCODE_BACK
 
 adb logcat -d > "$OUT/api${API}-logcat.txt"
 adb logcat -d -b crash > "$OUT/api${API}-crash.txt" || true

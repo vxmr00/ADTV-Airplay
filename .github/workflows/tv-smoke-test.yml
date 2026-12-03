@@ -1,8 +1,10 @@
 name: Android TV smoke test
 
 on:
-  push:
-    branches: [main]
+  # after the release build, so version.json/apk of this commit exist for the updater test
+  workflow_run:
+    workflows: ["Build fork APK"]
+    types: [completed]
   workflow_dispatch:
 
 jobs:

@@ -22,6 +22,9 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.SystemUpdate
+import io.github.jqssun.airplay.update.UpdateState
+import io.github.jqssun.airplay.update.Updater
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -93,6 +96,8 @@ fun SettingsScreen(viewModel: MainViewModel) {
             .verticalScroll(rememberScrollState())
             .padding(vertical = 8.dp)
     ) {
+        UpdateSection()
+
         SectionHeader(stringResource(R.string.section_server))
 
         SettingTextField(
@@ -609,6 +614,44 @@ private fun SettingTextField(
             .padding(bottom = 8.dp)
             .onFocusChanged { if (!it.isFocused) save() }
     )
+}
+
+@Composable
+private fun UpdateSection() {
+    val ctx = LocalContext.current
+    val state by Updater.state.collectAsState()
+    var dialog by remember { mutableStateOf(false) }
+    val current = stringResource(R.string.update_current, remember { Updater.currentVersionName(ctx) })
+    val (headline, status) = when (val s = state) {
+        is UpdateState.Available -> stringResource(R.string.update_available) to
+            stringResource(R.string.update_available_desc, s.info.versionName)
+        is UpdateState.Downloading -> stringResource(R.string.update_available) to
+            stringResource(R.string.update_downloading_indeterminate)
+        is UpdateState.Installing -> stringResource(R.string.update_available) to
+            stringResource(R.string.update_installing)
+        is UpdateState.Checking -> stringResource(R.string.update_check) to stringResource(R.string.update_checking)
+        is UpdateState.UpToDate -> stringResource(R.string.update_check) to stringResource(R.string.update_up_to_date)
+        is UpdateState.Failed -> stringResource(R.string.update_check) to stringResource(R.string.update_failed, s.message)
+        UpdateState.Idle -> stringResource(R.string.update_check) to null
+    }
+
+    SectionHeader(stringResource(R.string.update_section))
+    ListItem(
+        modifier = Modifier
+            .dpadFocus(RectangleShape)
+            .clickable {
+                if (state.pendingInfo() != null) dialog = true else Updater.check(ctx, force = true)
+            },
+        headlineContent = { Text(headline) },
+        supportingContent = {
+            Column {
+                if (status != null) Text(status, color = MaterialTheme.colorScheme.onSurface)
+                Text(current)
+            }
+        },
+        trailingContent = { Icon(Icons.Default.SystemUpdate, contentDescription = null) }
+    )
+    if (dialog) UpdateDialog(onDismiss = { dialog = false })
 }
 
 // On TV an inline text field grabs the D-pad and pops the keyboard as soon as focus passes

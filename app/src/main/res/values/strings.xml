@@ -217,4 +217,23 @@
     <string name="tv_connecting">Connecting…</string>
     <string name="tv_stopped_hint">Start the server to make this TV visible to your Apple devices.</string>
     <string name="tv_error_hint">Check the Wi-Fi connection, then try starting the server again.</string>
+
+    <!-- In-app updates -->
+    <string name="update_section">Updates</string>
+    <string name="update_current">Installed version: %1$s</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_up_to_date">You have the latest version</string>
+    <string name="update_available">Update available</string>
+    <string name="update_available_short">Update</string>
+    <string name="update_available_desc">Version %1$s is available.</string>
+    <string name="update_install">Install</string>
+    <string name="update_later">Later</string>
+    <string name="update_retry">Retry</string>
+    <string name="update_downloading">Downloading… %1$d%%</string>
+    <string name="update_downloading_indeterminate">Downloading…</string>
+    <string name="update_installing">Opening the installer…</string>
+    <string name="update_failed">Update failed: %1$s</string>
+    <string name="update_permission_title">Allow app installs</string>
+    <string name="update_permission_desc">To install updates, allow this app to install unknown apps in the TV settings, then come back here.</string>
 </resources>

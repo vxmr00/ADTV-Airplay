@@ -31,7 +31,8 @@ import io.github.jqssun.airplay.viewmodel.MainViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LogsScreen(viewModel: MainViewModel) {
+// showTitle = false when a host page already shows the "Logs" title (TV)
+fun LogsScreen(viewModel: MainViewModel, showTitle: Boolean = true) {
     val logs by viewModel.logs.collectAsState()
     val listState = rememberLazyListState()
 
@@ -42,7 +43,7 @@ fun LogsScreen(viewModel: MainViewModel) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.tab_logs)) },
+                title = { if (showTitle) Text(stringResource(R.string.tab_logs)) },
                 actions = {
                     IconButton(onClick = viewModel::exportLogs, modifier = Modifier.dpadFocus()) {
                         Icon(Icons.Outlined.Share, stringResource(R.string.btn_export))

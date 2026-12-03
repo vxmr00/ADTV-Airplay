@@ -226,6 +226,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onCreate() {
         super.onCreate()
+        _initServerName()
         createNotificationChannel()
         dacpController = DacpController(this)
         dacpPlayer = DacpPlayer(
@@ -380,6 +381,17 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _startServer(ensureServiceStarted = true)
     }
 
+    // First run: advertise the name the user gave the TV ("Salon", "Sony BRAVIA"...) instead of
+    // the generic default. Never overrides a name chosen in the settings.
+    private fun _initServerName() {
+        if (prefs.contains(Prefs.SERVER_NAME.key)) return
+        val name = listOfNotNull(
+            runCatching { android.provider.Settings.Global.getString(contentResolver, android.provider.Settings.Global.DEVICE_NAME) }.getOrNull(),
+            runCatching { android.provider.Settings.Secure.getString(contentResolver, "bluetooth_name") }.getOrNull(),
+        ).map { it.trim() }.firstOrNull { it.isNotEmpty() }?.take(50) ?: return
+        Prefs.SERVER_NAME.write(prefs, name)
+    }
+
     // Debuggable builds only: fake an audio session so the now-playing UI can be checked
     // (emulator smoke test) without an Apple sender. A real connection overrides it.
     fun showDemoPlayback() {
@@ -407,6 +419,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _playing.value = true
         _audioOnly.value = true
         _connectionCount.value = 1
+        _clientVol = 0.8f
+        // simulated volume change from the "iPhone" to exercise the on-screen volume bar
+        _mainHandler.postDelayed({ if (_connectionCount.value > 0) _clientVol = 0.45f }, 8_000)
         log("Demo playback enabled")
     }
 

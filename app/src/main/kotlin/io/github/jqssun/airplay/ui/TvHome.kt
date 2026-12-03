@@ -2,8 +2,11 @@ package io.github.jqssun.airplay.ui
 
 import android.graphics.Bitmap
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -40,6 +43,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Article
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeDown
+import androidx.compose.material.icons.automirrored.filled.VolumeOff
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Airplay
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.LockOpen
@@ -50,6 +56,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.SystemUpdate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -78,6 +85,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -89,9 +97,13 @@ import androidx.media3.common.Player
 import io.github.jqssun.airplay.Prefs
 import io.github.jqssun.airplay.R
 import io.github.jqssun.airplay.service.AirPlayService.ServerState
+import io.github.jqssun.airplay.update.Updater
 import io.github.jqssun.airplay.viewmodel.LocalNetworkAccess
 import io.github.jqssun.airplay.viewmodel.MainViewModel
 import kotlinx.coroutines.delay
+import java.util.Date
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 // 10-foot UI for Android TV: deep navy, cover-tinted glow, glass cards, round blue controls
 object TvColors {
@@ -135,6 +147,17 @@ fun TvHome(
     }
     val cover = if (mode == TvMode.NOW_PLAYING) track.coverArt else null
 
+    // look for a new build of the fork while the app is open (Updater throttles to every 6 h)
+    val ctx = LocalContext.current
+    LaunchedEffect(Unit) {
+        while (true) {
+            Updater.check(ctx)
+            delay(30 * 60 * 1000L)
+        }
+    }
+    var showUpdate by rememberSaveable { mutableStateOf(false) }
+    if (showUpdate) UpdateDialog(onDismiss = { showUpdate = false })
+
     TvBackground(cover = cover) {
         Column(Modifier.fillMaxSize()) {
             when (page) {
@@ -143,6 +166,7 @@ fun TvHome(
                         viewModel = viewModel,
                         onLogs = { page = TvPage.LOGS },
                         onSettings = { page = TvPage.SETTINGS },
+                        onUpdate = { showUpdate = true },
                     )
                     Box(Modifier.fillMaxWidth().weight(1f)) {
                         if (mode == TvMode.MIRRORING) {
@@ -163,13 +187,14 @@ fun TvHome(
                         if (debugEnabled && connections > 0) {
                             DebugOverlay(debugInfo, Modifier.align(Alignment.TopStart).padding(16.dp))
                         }
+                        TvVolumeOverlay(viewModel, Modifier.align(Alignment.TopCenter))
                     }
                 }
                 TvPage.SETTINGS -> TvSubPage(stringResource(R.string.tab_settings), onBack = { page = TvPage.HOME }) {
                     SettingsScreen(viewModel)
                 }
                 TvPage.LOGS -> TvSubPage(stringResource(R.string.tab_logs), onBack = { page = TvPage.HOME }) {
-                    LogsScreen(viewModel)
+                    LogsScreen(viewModel, showTitle = false)
                 }
             }
         }
@@ -300,6 +325,7 @@ private fun TvPillButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -311,20 +337,26 @@ private fun TvPillButton(
             .clip(shape)
             .background(if (focused) Color.White else TvColors.Accent)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 28.dp, vertical = 14.dp),
+            .padding(horizontal = if (compact) 18.dp else 28.dp, vertical = if (compact) 10.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val fg = if (focused) TvColors.Background else Color.White
         Icon(icon, null, tint = fg, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(10.dp))
-        Text(label, color = fg, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = fg, fontSize = if (compact) 15.sp else 18.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
 // ---------------------------------------------------------------- top bar
 
 @Composable
-private fun TvTopBar(viewModel: MainViewModel, onLogs: () -> Unit, onSettings: () -> Unit) {
+private fun TvTopBar(
+    viewModel: MainViewModel,
+    onLogs: () -> Unit,
+    onSettings: () -> Unit,
+    onUpdate: () -> Unit,
+) {
+    val update by Updater.state.collectAsState()
     val serverName by viewModel.pref(Prefs.SERVER_NAME).collectAsState()
     val state by viewModel.serverState.collectAsState()
     val connections by viewModel.connectionCount.collectAsState()
@@ -360,6 +392,9 @@ private fun TvTopBar(viewModel: MainViewModel, onLogs: () -> Unit, onSettings: (
         }
         Spacer(Modifier.weight(1f))
 
+        TvClock()
+        Spacer(Modifier.width(24.dp))
+
         val (dot, label) = when {
             grant -> TvColors.Warning to stringResource(R.string.local_network_label)
             state == ServerState.ERROR -> TvColors.Error to stringResource(R.string.tv_status_error)
@@ -377,10 +412,111 @@ private fun TvTopBar(viewModel: MainViewModel, onLogs: () -> Unit, onSettings: (
             Spacer(Modifier.width(10.dp))
             Text(label, color = TvColors.TextSecondary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
+        if (update.pendingInfo() != null) {
+            Spacer(Modifier.width(14.dp))
+            TvPillButton(
+                Icons.Default.SystemUpdate,
+                stringResource(R.string.update_available_short),
+                onUpdate,
+                compact = true,
+            )
+        }
         Spacer(Modifier.width(20.dp))
         TvRoundButton(Icons.AutoMirrored.Filled.Article, stringResource(R.string.tab_logs), onLogs, size = 52.dp, iconSize = 24.dp)
         Spacer(Modifier.width(14.dp))
         TvRoundButton(Icons.Default.Settings, stringResource(R.string.tab_settings), onSettings, size = 52.dp, iconSize = 24.dp)
+    }
+}
+
+// system time format (12/24 h follows the TV setting), refreshed on the minute
+@Composable
+private fun TvClock() {
+    val ctx = LocalContext.current
+    val format = remember(ctx) { DateFormat.getTimeFormat(ctx) }
+    var now by remember { mutableStateOf(format.format(Date())) }
+    LaunchedEffect(format) {
+        while (true) {
+            now = format.format(Date())
+            delay(60_000L - System.currentTimeMillis() % 60_000L + 50)
+        }
+    }
+    Text(now, color = TvColors.TextPrimary, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+}
+
+// ---------------------------------------------------------------- volume overlay
+
+// shows the sender's volume for a moment whenever the iPhone changes it
+@Composable
+private fun TvVolumeOverlay(viewModel: MainViewModel, modifier: Modifier = Modifier) {
+    val volume by viewModel.clientVolume.collectAsState()
+    val connections by viewModel.connectionCount.collectAsState()
+    var shown by remember { mutableStateOf<Float?>(null) }
+    var last by remember { mutableStateOf<Float?>(null) }
+    var lastConnections by remember { mutableStateOf(connections) }
+    LaunchedEffect(volume, connections) {
+        val previous = last
+        val connectionChanged = connections != lastConnections
+        last = volume
+        lastConnections = connections
+        // the first value of a session is a baseline, not a change made by the user
+        if (connections == 0 || connectionChanged || previous == null || abs(previous - volume) < 0.005f) return@LaunchedEffect
+        shown = volume
+        delay(2500)
+        shown = null
+    }
+    AnimatedVisibility(
+        visible = shown != null,
+        enter = fadeIn(tween(150)) + slideInVertically(tween(200)) { -it / 2 },
+        exit = fadeOut(tween(300)),
+        modifier = modifier,
+    ) {
+        val v = (shown ?: last ?: 0f).coerceIn(0f, 1f)
+        Row(
+            Modifier
+                .padding(top = 4.dp)
+                .width(440.dp)
+                .clip(RoundedCornerShape(50))
+                .background(TvColors.Background.copy(alpha = 0.75f))
+                .border(1.dp, TvColors.GlassBorder, RoundedCornerShape(50))
+                .padding(horizontal = 22.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                when {
+                    v <= 0.001f -> Icons.AutoMirrored.Filled.VolumeOff
+                    v < 0.5f -> Icons.AutoMirrored.Filled.VolumeDown
+                    else -> Icons.AutoMirrored.Filled.VolumeUp
+                },
+                contentDescription = stringResource(R.string.volume_client),
+                tint = Color.White,
+                modifier = Modifier.size(26.dp),
+            )
+            Spacer(Modifier.width(16.dp))
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.15f))
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(v)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(TvColors.Accent, TvColors.AccentBright)))
+                )
+            }
+            Spacer(Modifier.width(16.dp))
+            Text(
+                "${(v * 100).roundToInt()} %",
+                color = Color.White,
+                fontSize = 18.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.width(64.dp),
+                textAlign = TextAlign.End,
+            )
+        }
     }
 }
 

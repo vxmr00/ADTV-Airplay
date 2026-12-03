@@ -11,6 +11,9 @@ val localProps = Properties().apply {
     rootProject.file("local.properties").takeIf { it.exists() }?.inputStream()?.use(::load)
 }
 
+val baseVersionName = "0.0.36"
+val forkBuild: Int? = System.getenv("FORK_BUILD_NUMBER")?.toIntOrNull()
+
 val allAbis = listOf("arm64-v8a", "armeabi-v7a", "x86_64")
 
 android {
@@ -44,8 +47,9 @@ android {
         applicationId = "io.github.jqssun.airplay.fork"
         minSdk = 23
         targetSdk = 37
-        versionCode = 36
-        versionName = "0.0.36"
+        // fork CI builds get a monotonically increasing code so the in-app updater can compare
+        versionCode = forkBuild?.let { 100_000 + it } ?: 36
+        versionName = baseVersionName + (forkBuild?.let { "-fork.$it" } ?: "")
 
         externalNativeBuild {
             cmake {
