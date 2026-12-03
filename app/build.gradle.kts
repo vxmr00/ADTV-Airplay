@@ -18,6 +18,16 @@ android {
     compileSdk = 37
     ndkVersion = "27.0.12077973"
 
+    signingConfigs {
+        // committed, non-secret debug key: keeps CI builds of the fork updatable in place
+        getByName("debug") {
+            storeFile = file("fork-debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     if (localProps.containsKey("storeFile")) {
         signingConfigs {
             create("release") {
@@ -30,7 +40,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.jqssun.airplay"
+        // fork: distinct id so it installs next to the upstream app
+        applicationId = "io.github.jqssun.airplay.fork"
         minSdk = 23
         targetSdk = 37
         versionCode = 36
@@ -57,7 +68,8 @@ android {
         release {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfigs.findByName("release")?.let { signingConfig = it }
+            // fall back to the debug key so CI builds without the upstream secrets stay installable
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
             ndk { abiFilters += allAbis }
         }
         // debuggable build with HWASan (arm64) + UBSan in native code

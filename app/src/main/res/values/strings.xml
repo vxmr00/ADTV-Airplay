@@ -92,6 +92,8 @@
     <string name="setting_boot_auto_start_desc">Start the AirPlay server when the device starts</string>
     <string name="setting_run_in_background">Run in background</string>
     <string name="setting_run_in_background_desc">Keep the server running after leaving the app</string>
+    <string name="setting_ignore_foreign_pause">Keep playing when switching apps</string>
+    <string name="setting_ignore_foreign_pause_desc">Ignore pause requests sent by the TV launcher or other apps</string>
 
     <!-- Settings: Connection -->
     <string name="setting_require_pin">Require PIN (Beta)</string>

@@ -245,6 +245,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
                     dacpController?.play()
                 }
                 override fun onPause() {
+                    if (_isForeignPause("pause")) return
                     if (_videoPlaybackActive.value) {
                         airPlayVideoPlayer.setPlaying(false)
                         return
@@ -922,6 +923,27 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _updateMediaNotification()
     }
 
+    // Some Android TV launchers / OEM layers call pause() on the active media session whenever
+    // another app comes to the foreground. For AirPlay that pause is forwarded to the sender
+    // over DACP and stops the music on the iPhone. Only honour pause requests coming from this
+    // app, the system UI (notification, remote media keys) or the framework itself.
+    private fun _isForeignPause(action: String): Boolean {
+        val caller = try {
+            mediaSession?.currentControllerInfo?.packageName
+        } catch (_: Exception) { null } ?: return false
+        val trusted = caller == packageName || caller in TRUSTED_PAUSE_CALLERS
+        if (trusted) {
+            log("Media $action requested by $caller")
+            return false
+        }
+        if (!prefs[Prefs.IGNORE_FOREIGN_PAUSE]) {
+            log("Media $action requested by $caller")
+            return false
+        }
+        log("Ignored media $action requested by $caller")
+        return true
+    }
+
     fun togglePlayPause() {
         val nowPlaying = !_playing.value
         _setPlaying(nowPlaying)
@@ -1178,6 +1200,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     companion object {
         private const val TAG = "AirPlayService"
+        // framework (hardware media keys) and system UI (notification / quick settings controls)
+        private val TRUSTED_PAUSE_CALLERS = setOf("android", "com.android.systemui")
         private const val CLIENT_VOL_EPS = 0.033f
         private const val CLIENT_VOL_MAX_STEPS = 32
         private const val CLIENT_VOL_TIMEOUT_MS = 800L

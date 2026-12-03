@@ -102,8 +102,8 @@ class MainActivity : ComponentActivity() {
                     combine(
                         viewModel.serverState, viewModel.connectionCount,
                         viewModel.videoPlaybackActive, viewModel.videoPlaybackAspect,
-                        viewModel.videoAspect
-                    ) { _, _, _, _, _ -> }.collect { setPictureInPictureParams(_pipParams()) }
+                        viewModel.videoAspect, viewModel.audioOnly
+                    ) { _ -> }.collect { setPictureInPictureParams(_pipParams()) }
                 }
             }
         }
@@ -183,9 +183,12 @@ class MainActivity : ComponentActivity() {
         return builder.build()
     }
 
+    // audio-only sessions keep playing from the foreground service: a PiP window there is
+    // useless, and on Android TV the PiP controller pauses its media session when dismissed
     private fun _shouldAutoPip(): Boolean =
         viewModel.serverState.value == AirPlayService.ServerState.RUNNING &&
-            viewModel.connectionCount.value > 0
+            viewModel.connectionCount.value > 0 &&
+            !viewModel.audioOnly.value
 
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
