@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -723,7 +724,13 @@ private fun TvSubPage(title: String, onBack: () -> Unit, content: @Composable ()
                 .glass(RoundedCornerShape(28.dp))
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            content()
+            // list rows / scaffolds paint surface & background: let the glass card show through
+            val scheme = MaterialTheme.colorScheme
+            MaterialTheme(
+                colorScheme = scheme.copy(surface = Color.Transparent, background = Color.Transparent)
+            ) {
+                content()
+            }
         }
     }
 }

@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -16,7 +17,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -577,6 +582,10 @@ private fun SettingTextField(
     description: String? = null,
     range: IntRange? = null
 ) {
+    if (isTv()) {
+        TvSettingTextField(label, value, onCommit, description, range)
+        return
+    }
     var text by remember(value) { mutableStateOf(value) }
     val valid = range == null || text.toIntOrNull()?.let { it in range } == true
     fun save() {
@@ -600,6 +609,71 @@ private fun SettingTextField(
             .padding(bottom = 8.dp)
             .onFocusChanged { if (!it.isFocused) save() }
     )
+}
+
+// On TV an inline text field grabs the D-pad and pops the keyboard as soon as focus passes
+// over it, so the rest of the list becomes unreachable. Show a plain row instead and edit in
+// a dialog on OK.
+@Composable
+private fun TvSettingTextField(
+    label: String,
+    value: String,
+    onCommit: (String) -> Unit,
+    description: String?,
+    range: IntRange?
+) {
+    var editing by remember { mutableStateOf(false) }
+    ListItem(
+        modifier = Modifier
+            .dpadFocus(RectangleShape)
+            .clickable { editing = true },
+        headlineContent = { Text(label) },
+        supportingContent = {
+            Column {
+                Text(value.ifEmpty { "—" }, color = MaterialTheme.colorScheme.onSurface)
+                if (description != null) Text(description)
+            }
+        },
+        trailingContent = { Icon(Icons.Default.Edit, contentDescription = null) }
+    )
+    if (editing) {
+        var text by remember(value) { mutableStateOf(value) }
+        val valid = range == null || text.toIntOrNull()?.let { it in range } == true
+        val focus = remember { FocusRequester() }
+        fun save() {
+            if (!valid) return
+            if (text != value) onCommit(text)
+            editing = false
+        }
+        AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text(label) },
+            text = {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = if (range == null) it else it.filter { c -> c.isDigit() }.take(6) },
+                    supportingText = description?.let { { Text(it) } },
+                    singleLine = true,
+                    isError = !valid,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (range == null) KeyboardType.Text else KeyboardType.Number,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focus)
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = { save() }, enabled = valid) { Text(stringResource(android.R.string.ok)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editing = false }) { Text(stringResource(android.R.string.cancel)) }
+            }
+        )
+        LaunchedEffect(Unit) { focus.requestFocusUntilLanded() }
+    }
 }
 
 @Composable

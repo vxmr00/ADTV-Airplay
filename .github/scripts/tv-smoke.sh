@@ -10,6 +10,16 @@ mkdir -p "$OUT"
 
 APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
 adb wait-for-device
+boot_wait() { for _ in $(seq 1 90); do [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ] && return; sleep 2; done; }
+
+# French UI like the real TV (best effort: needs a rootable emulator image)
+if adb root >/dev/null 2>&1; then
+  sleep 3; adb wait-for-device
+  adb shell setprop persist.sys.locale fr-FR && adb shell setprop ctl.restart zygote
+  sleep 5; adb wait-for-device; boot_wait; sleep 10
+  adb shell input keyevent KEYCODE_WAKEUP
+fi
+
 adb install -r -g "$APK" || exit 1
 adb logcat -c
 
@@ -24,10 +34,16 @@ key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
 shot 02-focus-reglages 2
 key KEYCODE_DPAD_CENTER
 shot 03-reglages 4
-key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN
-shot 04-reglages-bas 2
+# server name row -> edit dialog with keyboard, then cancel
+key KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
+shot 04-edition-nom 3
+key KEYCODE_BACK KEYCODE_BACK
+sleep 1
+# the D-pad must be able to walk the whole list
+for _ in $(seq 1 12); do key KEYCODE_DPAD_DOWN; done
+shot 05-reglages-bas 2
 key KEYCODE_BACK
-shot 05-retour-accueil 3
+shot 05b-retour-accueil 3
 
 key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT KEYCODE_DPAD_CENTER
 shot 06-journaux 4
@@ -48,7 +64,8 @@ shot 09-retour-lecture 5
 
 adb logcat -d > "$OUT/api${API}-logcat.txt"
 adb logcat -d -b crash > "$OUT/api${API}-crash.txt" || true
-if grep -q "FATAL EXCEPTION" "$OUT/api${API}-logcat.txt" "$OUT/api${API}-crash.txt"; then
+[ -s "$OUT/api${API}-crash.txt" ] || rm -f "$OUT/api${API}-crash.txt"
+if grep -qs "FATAL EXCEPTION" "$OUT/api${API}-logcat.txt" "$OUT/api${API}-crash.txt"; then
   echo "::error::Crash detected on API $API"
   grep -A30 "FATAL EXCEPTION" "$OUT/api${API}-logcat.txt" | head -60
   exit 1
