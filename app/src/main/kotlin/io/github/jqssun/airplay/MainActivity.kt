@@ -50,6 +50,8 @@ class MainActivity : ComponentActivity() {
             viewModel.bindService(svc)
             if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) _refreshForeground()
             _autoStart()
+            // adb shell am start ... --ez demo true (no-op outside debuggable builds)
+            if (intent?.getBooleanExtra(EXTRA_DEMO, false) == true) svc.showDemoPlayback()
         }
         override fun onServiceDisconnected(name: ComponentName?) {
             service = null
@@ -217,5 +219,9 @@ class MainActivity : ComponentActivity() {
         }
         unbindService(connection)
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_DEMO = "demo"
     }
 }

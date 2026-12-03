@@ -11,7 +11,13 @@ import android.content.IntentFilter
 import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.content.res.Configuration
+import android.content.pm.ApplicationInfo
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
 import android.media.AudioManager
 import android.net.wifi.WifiManager
 import android.os.Binder
@@ -372,6 +378,36 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     fun startServer() {
         _startServer(ensureServiceStarted = true)
+    }
+
+    // Debuggable builds only: fake an audio session so the now-playing UI can be checked
+    // (emulator smoke test) without an Apple sender. A real connection overrides it.
+    fun showDemoPlayback() {
+        if ((applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) == 0) return
+        val size = 600
+        val cover = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        Canvas(cover).drawPaint(Paint().apply {
+            shader = LinearGradient(
+                0f, 0f, size.toFloat(), size.toFloat(),
+                intArrayOf(0xFFFFB347.toInt(), 0xFFC2185B.toInt(), 0xFF311B92.toInt()),
+                null, Shader.TileMode.CLAMP
+            )
+        })
+        _trackInfo.value = TrackInfo(
+            title = "Morceau de démonstration",
+            artist = "Artiste de démo",
+            album = "Album de démo",
+            durationMs = 221_000,
+            coverArt = cover,
+        )
+        _durationMs.value = 221_000
+        _positionMs.value = 84_000
+        _progressBaseMs = 84_000
+        _progressBaseTime = SystemClock.elapsedRealtime()
+        _playing.value = true
+        _audioOnly.value = true
+        _connectionCount.value = 1
+        log("Demo playback enabled")
     }
 
     private fun _startServer(ensureServiceStarted: Boolean) {
