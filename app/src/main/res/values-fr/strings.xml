@@ -213,4 +213,12 @@
     <string name="update_failed">Échec de la mise à jour : %1$s</string>
     <string name="update_permission_title">Autoriser l’installation</string>
     <string name="update_permission_desc">Pour installer les mises à jour, autorisez cette appli à installer des applis inconnues dans les paramètres de la télé, puis revenez ici.</string>
+
+    <!-- À propos / crédits -->
+    <string name="about_section">À propos</string>
+    <string name="about_based_on">Basé sur AirPlay Receiver de jqssun</string>
+    <string name="about_components">Composants</string>
+    <string name="about_components_desc">UxPlay (moteur AirPlay), FFmpeg (décodage audio), Next Player (lecteur vidéo)</string>
+    <string name="about_license">Logiciel libre, licence GNU GPL v3</string>
+    <string name="about_license_desc">Ce fork : github.com/vxmr00/ADTV-Airplay. Sans lien avec Apple Inc.</string>
 </resources>

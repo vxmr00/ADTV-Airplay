@@ -236,4 +236,12 @@
     <string name="update_failed">Update failed: %1$s</string>
     <string name="update_permission_title">Allow app installs</string>
     <string name="update_permission_desc">To install updates, allow this app to install unknown apps in the TV settings, then come back here.</string>
+
+    <!-- About / credits -->
+    <string name="about_section">About</string>
+    <string name="about_based_on">Based on AirPlay Receiver by jqssun</string>
+    <string name="about_components">Built with</string>
+    <string name="about_components_desc">UxPlay (AirPlay engine), FFmpeg (audio decoding), Next Player (video player)</string>
+    <string name="about_license">Free software, GNU GPL v3</string>
+    <string name="about_license_desc">This fork: github.com/vxmr00/ADTV-Airplay. Not affiliated with Apple Inc.</string>
 </resources>

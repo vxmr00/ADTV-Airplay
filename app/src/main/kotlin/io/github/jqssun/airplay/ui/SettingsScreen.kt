@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -458,7 +459,30 @@ fun SettingsScreen(viewModel: MainViewModel) {
                 onCheckedChange = { viewModel.set(Prefs.BENCHMARK_LOG, it) }
             )
         }
+
+        AboutSection()
     }
+}
+
+// Credits: this app is a fork of jqssun's AirPlay Receiver (GPLv3), built on UxPlay.
+@Composable
+private fun AboutSection() {
+    SectionHeader(stringResource(R.string.about_section))
+    AboutRow(stringResource(R.string.about_based_on), "github.com/jqssun/android-airplay-server")
+    AboutRow(stringResource(R.string.about_components), stringResource(R.string.about_components_desc))
+    AboutRow(stringResource(R.string.about_license), stringResource(R.string.about_license_desc))
+}
+
+// focusable so the D-pad can scroll the credits into view on TV
+@Composable
+private fun AboutRow(title: String, description: String) {
+    ListItem(
+        modifier = Modifier
+            .dpadFocus(RectangleShape)
+            .focusable(),
+        headlineContent = { Text(title) },
+        supportingContent = { Text(description) }
+    )
 }
 
 private fun canAutoLaunch(ctx: Context): Boolean =

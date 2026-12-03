@@ -1,3 +1,37 @@
+# ADTV-Airplay — fork d'AirPlay Receiver pour Android TV
+
+> **Ce dépôt est un fork personnel de [AirPlay Receiver for Android](https://github.com/jqssun/android-airplay-server), créé et maintenu par [jqssun](https://github.com/jqssun).**
+> Tout le moteur AirPlay (protocole, décodage audio/vidéo, recopie d'écran) est son travail, lui-même basé sur [UxPlay](https://github.com/FDH2/UxPlay).
+> Si l'appli vous plaît, utilisez et soutenez le projet d'origine : ⭐ [jqssun/android-airplay-server](https://github.com/jqssun/android-airplay-server).
+
+## Ce que change ce fork
+
+Adapté à un usage précis : diffuser Apple Music depuis un iPhone vers une télé Android.
+
+- **Interface Android TV repensée** : écran « en cours de lecture » plein écran (pochette, fond teinté par la pochette, commandes rondes), écran d'attente, réglages et journaux en pleine page, navigation à la télécommande.
+- **La musique ne se met plus en pause en changeant d'appli** sur la télé (les demandes de pause venant d'autres applis sont ignorées ; option dans les réglages).
+- Pas de mode incrustation (PiP) pour l'audio seul ; verrou Wi-Fi pendant la diffusion.
+- Champs texte des réglages utilisables à la télécommande (saisie dans une fenêtre).
+- Barre de volume à l'écran, heure, nom de la télé utilisé par défaut.
+- **Mises à jour intégrées** depuis les releases de ce fork.
+- Traduction française complète.
+- CI : APK publié automatiquement (release `latest`) et test sur émulateur Android TV avec captures d'écran (release `smoke-test`).
+
+Télécharger : [dernière version](https://github.com/vxmr00/ADTV-Airplay/releases/download/latest/app-release.apk) — s'installe à côté de l'appli d'origine (identifiant `io.github.jqssun.airplay.fork`).
+
+## Crédits et licence
+
+- **[jqssun](https://github.com/jqssun)** — auteur d'[AirPlay Receiver for Android](https://github.com/jqssun/android-airplay-server), dont ce fork reprend l'intégralité du code.
+- [UxPlay](https://github.com/FDH2/UxPlay) — implémentation du serveur AirPlay/RAOP.
+- [FFmpeg](https://ffmpeg.org) — décodeur audio sans perte.
+- [Next Player](https://github.com/anilbeesetti/nextplayer) — lecteur vidéo.
+
+Comme le projet d'origine, ce fork est distribué sous licence **[GNU GPL v3](LICENSE)**. Sans lien avec Apple Inc.
+
+---
+
+*README du projet d'origine :*
+
 # AirPlay Receiver for Android
 
 [![Stars](https://img.shields.io/github/stars/jqssun/android-airplay-server)](https://github.com/jqssun/android-airplay-server)
