@@ -13,6 +13,7 @@ import android.content.pm.ServiceInfo
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
 import android.media.AudioManager
+import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
@@ -82,6 +83,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private var nsdManager: NsdServiceManager? = null
     private var usbAdvertiser: UsbMdnsAdvertiser? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    // keeps Wi-Fi out of power-save while serving, so streams survive the screen going off
+    private var wifiLock: WifiManager.WifiLock? = null
     private var foregroundStarted = false
     private var lastOrientation = Configuration.ORIENTATION_UNDEFINED
 
@@ -236,6 +239,16 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         )
         mediaSession = MediaSessionCompat(this, "AirPlay").apply {
             setCallback(object : MediaSessionCompat.Callback() {
+                // remote-control media keys may be re-dispatched by the launcher/input service:
+                // they are always an explicit user action, so never filter them
+                override fun onMediaButtonEvent(mediaButtonEvent: Intent?): Boolean {
+                    _inMediaButtonEvent = true
+                    try {
+                        return super.onMediaButtonEvent(mediaButtonEvent)
+                    } finally {
+                        _inMediaButtonEvent = false
+                    }
+                }
                 override fun onPlay() {
                     if (_videoPlaybackActive.value) {
                         airPlayVideoPlayer.setPlaying(true)
@@ -372,6 +385,13 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "airplay:server").apply { acquire() }
+        wifiLock = runCatching {
+            val wm = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+            @Suppress("DEPRECATION")
+            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                else WifiManager.WIFI_MODE_FULL_HIGH_PERF
+            wm.createWifiLock(mode, "airplay:server").apply { setReferenceCounted(false); acquire() }
+        }.getOrNull()
 
         nsdManager = NsdServiceManager(this).apply { acquireMulticastLock() }
 
@@ -511,6 +531,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         nsdManager = null
         wakeLock?.release()
         wakeLock = null
+        wifiLock?.let { if (it.isHeld) it.release() }
+        wifiLock = null
         _serverState.value = ServerState.ERROR
         if (foregroundStarted) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -546,6 +568,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         nsdManager = null
         wakeLock?.release()
         wakeLock = null
+        wifiLock?.let { if (it.isHeld) it.release() }
+        wifiLock = null
         videoRenderer.release()
         airPlayVideoPlayer.stop()
         mediaSession?.isActive = false
@@ -927,7 +951,13 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     // another app comes to the foreground. For AirPlay that pause is forwarded to the sender
     // over DACP and stops the music on the iPhone. Only honour pause requests coming from this
     // app, the system UI (notification, remote media keys) or the framework itself.
+    private var _inMediaButtonEvent = false
+
     private fun _isForeignPause(action: String): Boolean {
+        if (_inMediaButtonEvent) {
+            log("Media $action from media key")
+            return false
+        }
         val caller = try {
             mediaSession?.currentControllerInfo?.packageName
         } catch (_: Exception) { null } ?: return false

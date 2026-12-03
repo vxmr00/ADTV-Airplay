@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Technical / format-only strings (MediaFormat keys, debug formats) intentionally fall back to English -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <!-- Notification -->
+    <string name="notification_channel">Service AirPlay</string>
+    <string name="notification_title">Serveur AirPlay actif</string>
+    <string name="notification_text">Prêt à recevoir des connexions AirPlay</string>
+    <string name="notification_pin_title">Code AirPlay requis</string>
+    <string name="notification_pin_text">Code : %1$s</string>
+    <string name="stop_service">Arrêter</string>
+
+    <!-- Tabs -->
+    <string name="tab_overview">Accueil</string>
+    <string name="tab_logs">Journaux</string>
+    <string name="tab_settings">Réglages</string>
+
+    <!-- Overview -->
+    <string name="server_stopped">Serveur arrêté</string>
+    <string name="waiting_for_connection">En attente de connexion…</string>
+    <string name="waiting_for_playback">Lancez la lecture sur l’appareil source…</string>
+    <string name="error_starting_server">Impossible de démarrer le serveur</string>
+    <string name="connected_count">%d connecté(s)</string>
+    <string name="error_label">Erreur</string>
+    <string name="stopped_label">Arrêté</string>
+    <string name="btn_start">Démarrer</string>
+    <string name="btn_stop">Arrêter</string>
+    <string name="btn_allow">Autoriser</string>
+    <string name="btn_open_settings">Ouvrir les paramètres</string>
+    <string name="local_network_label">Accès aux appareils à proximité requis</string>
+    <string name="local_network_desc">Autorisez l’accès aux appareils à proximité pour que les appareils AirPlay puissent trouver cette télé et s’y connecter</string>
+    <string name="unknown_track">Inconnu</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_pip">Picture-in-picture</string>
+    <string name="cd_fullscreen">Plein écran</string>
+    <string name="cd_exit_fullscreen">Quitter le plein écran</string>
+    <string name="cd_cover_art">Pochette</string>
+    <string name="cd_play_pause">Lecture/Pause</string>
+    <string name="cd_rewind">Retour rapide</string>
+    <string name="cd_fast_forward">Avance rapide</string>
+    <string name="volume_server">Volume de la télé</string>
+    <string name="volume_client">Volume de l’appareil source</string>
+    <string name="cd_download">Télécharger la vidéo</string>
+    <string name="cd_cancel_download">Annuler le téléchargement</string>
+
+    <!-- Video download -->
+    <string name="download_saved">Enregistré dans %1$s</string>
+    <string name="download_failed">Échec du téléchargement</string>
+
+    <!-- Player gestures -->
+    <string name="gesture_seek_seconds">%1$d secondes</string>
+    <string name="select_playback_speed">Vitesse de lecture</string>
+    <string name="cd_reset_speed">Réinitialiser la vitesse</string>
+    <string name="skip_silence">Ignorer les silences</string>
+
+    <!-- Player controls -->
+    <string name="cd_back">Retour</string>
+    <string name="cd_copy_url">Copier l’URL de la vidéo</string>
+    <string name="cd_rotate">Pivoter l’écran</string>
+    <string name="cd_lock_controls">Verrouiller les commandes</string>
+    <string name="cd_unlock_controls">Déverrouiller les commandes</string>
+    <string name="scale_best_fit">Ajuster</string>
+    <string name="scale_stretch">Étirer</string>
+    <string name="scale_crop">Rogner</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_pin_title">Code AirPlay</string>
+
+    <!-- Logs screen -->
+    <string name="btn_export">Exporter</string>
+    <string name="btn_clear">Effacer</string>
+    <string name="export_logs_chooser_title">Exporter les journaux</string>
+
+    <!-- Settings sections -->
+    <string name="section_server">Serveur</string>
+    <string name="section_connection">Connexion</string>
+    <string name="section_display">Affichage</string>
+    <string name="section_decode">Décodage</string>
+    <string name="section_developer">Développeur</string>
+
+    <!-- Settings: Server -->
+    <string name="setting_server_name">Nom du serveur</string>
+    <string name="setting_server_port">Port du serveur</string>
+    <string name="setting_auto_start">Démarrer le serveur automatiquement</string>
+    <string name="setting_auto_start_desc">Démarre le serveur AirPlay à l’ouverture de l’appli</string>
+    <string name="setting_boot_auto_start">Démarrer au lancement de la télé</string>
+    <string name="setting_boot_auto_start_desc">Démarre le serveur AirPlay quand l’appareil s’allume</string>
+    <string name="setting_run_in_background">Fonctionner en arrière-plan</string>
+    <string name="setting_run_in_background_desc">Garde le serveur actif après avoir quitté l’appli</string>
+    <string name="setting_ignore_foreign_pause">Continuer la lecture en changeant d’appli</string>
+    <string name="setting_ignore_foreign_pause_desc">Ignore les demandes de pause envoyées par l’écran d’accueil de la télé ou par d’autres applis</string>
+
+    <!-- Settings: Connection -->
+    <string name="setting_require_pin">Exiger un code (bêta)</string>
+    <string name="setting_require_pin_desc">Demande un code à 4 chiffres à chaque nouvelle connexion</string>
+    <string name="setting_allow_new_conn">Autoriser les nouvelles connexions</string>
+    <string name="setting_allow_new_conn_desc">Déconnecte l’appareil actuel quand un autre se connecte</string>
+
+    <!-- Settings: Display -->
+    <string name="setting_idle_preview">Aperçu en attente</string>
+    <string name="setting_idle_preview_desc">Affiche la zone vidéo en attendant une connexion</string>
+    <string name="setting_auto_fullscreen">Plein écran automatique</string>
+    <string name="setting_auto_fullscreen_desc">Passe en plein écran quand un appareil se connecte</string>
+    <string name="setting_keep_screen_on">Garder l’écran allumé</string>
+    <string name="setting_keep_screen_on_desc">Empêche la mise en veille pendant une connexion</string>
+    <string name="setting_advertise_video">Annoncer la vidéo AirPlay</string>
+    <string name="setting_advertise_video_desc">Si désactivé, les vidéos sont envoyées en audio seulement</string>
+    <string name="setting_advertise_mirroring">Annoncer la recopie d’écran</string>
+    <string name="setting_advertise_mirroring_desc">Si désactivé, la télé n’apparaît plus pour la recopie d’écran</string>
+    <string name="setting_advertise_audio">Annoncer l’audio AirPlay</string>
+    <string name="setting_advertise_audio_desc">Si désactivé, la télé ne sert qu’à la recopie d’écran et n’apparaît plus dans les lecteurs de musique</string>
+    <string name="setting_alac">Annoncer le codec ALAC</string>
+    <string name="setting_alac_desc">Propose ALAC dans l’annonce mDNS ; utilisé pour la musique</string>
+    <string name="setting_aac">Annoncer le codec AAC</string>
+    <string name="setting_aac_desc">Propose AAC-ELD/AAC-LC dans l’annonce mDNS ; utilisé pour le son de la recopie d’écran</string>
+    <string name="setting_launch_on_connect">Ouvrir l’appli à la connexion</string>
+    <string name="setting_launch_on_connect_desc">Affiche l’appli quand un appareil se connecte</string>
+    <string name="setting_launch_on_connect_no_permission">Sélectionnez pour autoriser l’affichage par-dessus les autres applis</string>
+    <string name="setting_discovery">Visible via</string>
+    <string name="setting_discovery_all_desc">Annonce sur toutes les interfaces disponibles (NsdManager).</string>
+    <string name="setting_discovery_usb_desc">Annonce uniquement via le partage de connexion USB pour imposer une connexion filaire (répondeur mDNS intégré).</string>
+    <string name="chip_all_networks">Tous les réseaux</string>
+    <string name="chip_usb_only">USB uniquement</string>
+    <string name="setting_resolution">Résolution</string>
+    <string name="setting_resolution_desc">Résolution vidéo annoncée aux appareils</string>
+    <string name="setting_resolution_width">Largeur</string>
+    <string name="setting_resolution_height">Hauteur</string>
+    <string name="setting_max_fps">IPS maximum</string>
+    <string name="setting_max_fps_desc">Fréquence d’images maximale annoncée aux appareils</string>
+    <string name="setting_max_fps_placeholder">IPS</string>
+    <string name="setting_overscanned">Surbalayage</string>
+    <string name="setting_overscanned_desc">Ajoute une marge pour les écrans qui rognent les bords</string>
+    <string name="chip_custom">Personnalisé</string>
+    <string name="chip_device_portrait">Portrait</string>
+    <string name="chip_device_landscape">Paysage</string>
+
+    <!-- Settings: Decode -->
+    <string name="setting_h265_desc">Auto n’utilise que les décodeurs H.265 réputés fiables</string>
+    <string name="setting_enforce_sdr_desc">Marque la vidéo comme SDR ; désactivez pour laisser passer le HDR</string>
+    <string name="setting_sw_alac">Forcer le décodeur ALAC logiciel</string>
+    <string name="setting_sw_alac_desc">Utilise toujours le décodeur ALAC logiciel au lieu de celui du système ; peut influer sur la latence</string>
+    <string name="setting_sw_aac">Forcer le décodeur AAC logiciel</string>
+    <string name="setting_sw_aac_desc">Utilise toujours le décodeur AAC logiciel au lieu de celui du système ; peut influer sur la latence</string>
+    <string name="setting_sync_client_volume">Synchroniser le volume de l’appareil source</string>
+    <string name="setting_sync_client_volume_desc">Le volume de l’iPhone pilote directement celui de la télé</string>
+
+    <!-- Settings: Developer -->
+    <string name="setting_developer_options">Options pour les développeurs</string>
+    <string name="setting_developer_options_desc">Affiche les options avancées</string>
+    <string name="setting_key_allow_frame_drop_desc">Autorise les décodeurs vidéo à sauter des images pour suivre le rythme (Android 10+)</string>
+    <string name="setting_realtime_decoder_priority_desc">Demande une priorité temps réel pour le décodeur audio</string>
+    <string name="setting_operating_rate_desc">Demande la cadence maximale au décodeur</string>
+    <string name="chip_on">Activé</string>
+    <string name="chip_off">Désactivé</string>
+    <string name="setting_low_latency">Faible latence</string>
+    <string name="setting_low_latency_desc">Décodage audio à faible latence ; consomme plus d’énergie et de processeur</string>
+    <string name="setting_scheduled_output_buffer_release">Cadence d’images alignée</string>
+    <string name="setting_scheduled_output_buffer_release_desc">Cale chaque image décodée sur la synchronisation verticale correspondant à son horodatage</string>
+    <string name="setting_audio_delay">Forcer le délai audio</string>
+    <string name="setting_audio_delay_desc">Définit une latence audio personnalisée annoncée à l’appareil source</string>
+    <string name="setting_audio_auto_buffer">Tampon audio logiciel automatique</string>
+    <string name="setting_audio_auto_buffer_desc">Ajuste le tampon audio selon le réseau et les performances de l’appareil ; le curseur règle la tolérance aux variations</string>
+    <string-array name="audio_adaptive_step_names">
+        <item>Latence minimale</item>
+        <item>Latence réduite</item>
+        <item>Équilibré</item>
+        <item>Plus stable</item>
+        <item>Stabilité maximale</item>
+    </string-array>
+    <string name="setting_audio_cushion_ms">Tampon audio logiciel (ms)</string>
+    <string name="setting_audio_cushion_ms_desc">Absorbe les variations du réseau et du décodeur : plus court = moins de latence, plus long = moins de coupures</string>
+    <string name="setting_oboe_buffer_frames">Tampon de sortie matériel (trames)</string>
+    <string name="setting_oboe_buffer_frames_desc">Tampon entre l’appli et la sortie audio, uniquement contre les à-coups du processeur. Laissez 0 pour un réglage automatique.</string>
+    <string name="setting_debug_overlay">Afficher les infos de débogage</string>
+    <string name="setting_debug_overlay_desc">Affiche les statistiques du flux par-dessus la vidéo : codec, IPS, débit, gigue, images, pertes</string>
+    <string name="setting_benchmark_log">Activer les journaux de débogage</string>
+    <string name="setting_benchmark_log_desc">Écrit les statistiques du flux dans logcat : codec, IPS, débit, gigue, images, pertes</string>
+
+    <!-- Debug overlay -->
+    <string name="debug_section_video">Vidéo</string>
+    <string name="debug_section_network">Réseau</string>
+    <string name="debug_clients">Appareils : %1$d</string>
+
+    <!-- Android TV home -->
+    <string name="cd_previous">Morceau précédent</string>
+    <string name="cd_next">Morceau suivant</string>
+    <string name="tv_now_playing">En cours de lecture</string>
+    <string name="tv_status_ready">Prêt</string>
+    <string name="tv_status_connected">Connecté</string>
+    <string name="tv_status_stopped">Arrêté</string>
+    <string name="tv_status_error">Erreur</string>
+    <string name="tv_ready_title">Prêt pour AirPlay</string>
+    <string name="tv_ready_hint">Sur votre iPhone, ouvrez le Centre de contrôle ou Apple Music, touchez AirPlay puis choisissez « %1$s ».</string>
+    <string name="tv_connecting">Connexion en cours…</string>
+    <string name="tv_stopped_hint">Démarrez le serveur pour que la télé soit visible depuis vos appareils Apple.</string>
+    <string name="tv_error_hint">Vérifiez la connexion Wi-Fi, puis relancez le serveur.</string>
+</resources>

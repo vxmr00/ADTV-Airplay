@@ -203,4 +203,18 @@
     <string name="debug_audio_glitch">Glitch: trim=%1$d drop=%2$d sil=%3$d ur=%4$d xrun=%5$d</string>
     <string name="debug_audio_decode">Decode: %1$s</string>
     <string name="debug_clients">Senders: %1$d</string>
+
+    <!-- Android TV home -->
+    <string name="cd_previous">Previous track</string>
+    <string name="cd_next">Next track</string>
+    <string name="tv_now_playing">Now playing</string>
+    <string name="tv_status_ready">Ready</string>
+    <string name="tv_status_connected">Connected</string>
+    <string name="tv_status_stopped">Stopped</string>
+    <string name="tv_status_error">Error</string>
+    <string name="tv_ready_title">Ready for AirPlay</string>
+    <string name="tv_ready_hint">On your iPhone, open Control Center or Apple Music, tap AirPlay and choose “%1$s”.</string>
+    <string name="tv_connecting">Connecting…</string>
+    <string name="tv_stopped_hint">Start the server to make this TV visible to your Apple devices.</string>
+    <string name="tv_error_hint">Check the Wi-Fi connection, then try starting the server again.</string>
 </resources>
