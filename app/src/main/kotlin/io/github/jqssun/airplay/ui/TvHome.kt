@@ -476,7 +476,7 @@ private fun TvVolumeOverlay(viewModel: MainViewModel, modifier: Modifier = Modif
                 .padding(top = 4.dp)
                 .width(440.dp)
                 .clip(RoundedCornerShape(50))
-                .background(TvColors.Background.copy(alpha = 0.75f))
+                .background(Color(0xF00B1226))
                 .border(1.dp, TvColors.GlassBorder, RoundedCornerShape(50))
                 .padding(horizontal = 22.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,

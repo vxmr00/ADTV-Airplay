@@ -36,8 +36,8 @@ key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT
 shot 02-focus-reglages 2
 key KEYCODE_DPAD_CENTER
 shot 03-reglages 4
-# server name row -> edit dialog with keyboard, then cancel
-key KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
+# rows: [updates] [server name] ... -> edit dialog with keyboard, then cancel
+key KEYCODE_DPAD_DOWN KEYCODE_DPAD_DOWN KEYCODE_DPAD_CENTER
 shot 04-edition-nom 3
 key KEYCODE_BACK KEYCODE_BACK
 sleep 1
@@ -66,7 +66,22 @@ sleep 3
 adb shell am start -n "$PKG/$ACT"
 shot 09-retour-lecture 5
 
-# in-app update: pill -> dialog -> download -> system installer prompt (left unconfirmed)
+check_crash() {
+  adb logcat -d > "$OUT/api${API}-logcat.txt"
+  adb logcat -d -b crash > "$OUT/api${API}-crash.txt" || true
+  [ -s "$OUT/api${API}-crash.txt" ] || rm -f "$OUT/api${API}-crash.txt"
+  if grep -qs "FATAL EXCEPTION" "$OUT/api${API}-logcat.txt" "$OUT/api${API}-crash.txt"; then
+    echo "::error::Crash detected on API $API"
+    grep -A30 "FATAL EXCEPTION" "$OUT/api${API}-logcat.txt" | head -60
+    exit 1
+  fi
+  echo "No crash on API $API"
+}
+check_crash
+
+# in-app update: pill -> dialog -> download -> installer. Android 12+ lets an app update itself
+# silently; the published release only ships ARM libs, so on this x86 emulator the updated
+# app cannot run: from here on only the install result is checked, not crashes.
 key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT KEYCODE_DPAD_LEFT
 shot 10-focus-mise-a-jour 2
 key KEYCODE_DPAD_CENTER
@@ -78,12 +93,9 @@ key KEYCODE_BACK
 sleep 2
 key KEYCODE_BACK
 
-adb logcat -d > "$OUT/api${API}-logcat.txt"
-adb logcat -d -b crash > "$OUT/api${API}-crash.txt" || true
-[ -s "$OUT/api${API}-crash.txt" ] || rm -f "$OUT/api${API}-crash.txt"
-if grep -qs "FATAL EXCEPTION" "$OUT/api${API}-logcat.txt" "$OUT/api${API}-crash.txt"; then
-  echo "::error::Crash detected on API $API"
-  grep -A30 "FATAL EXCEPTION" "$OUT/api${API}-logcat.txt" | head -60
-  exit 1
+adb shell dumpsys package "$PKG" | grep -m1 -E "versionCode=" | tee "$OUT/api${API}-version-apres-maj.txt"
+if grep -q "versionCode=1[0-9]\{5\}" "$OUT/api${API}-version-apres-maj.txt"; then
+  echo "Update installed on API $API"
+else
+  echo "Update not installed on API $API (installer prompt left unconfirmed or ABI mismatch)"
 fi
-echo "No crash on API $API"
