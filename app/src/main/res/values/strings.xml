@@ -212,8 +212,8 @@
     <string name="tv_status_connected">Connected</string>
     <string name="tv_status_stopped">Stopped</string>
     <string name="tv_status_error">Error</string>
-    <string name="tv_ready_title">Ready for AirPlay</string>
-    <string name="tv_ready_hint">On your iPhone, open Control Center or Apple Music, tap AirPlay and choose “%1$s”.</string>
+    <string name="tv_pick_this_screen">On your iPhone, tap AirPlay in Control Center or in Apple Music, then pick this screen.</string>
+    <string name="volume_label">Volume</string>
     <string name="tv_connecting">Connecting…</string>
     <string name="tv_stopped_hint">Start the server to make this TV visible to your Apple devices.</string>
     <string name="tv_error_hint">Check the Wi-Fi connection, then try starting the server again.</string>

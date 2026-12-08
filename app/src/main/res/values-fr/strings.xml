@@ -189,8 +189,8 @@
     <string name="tv_status_connected">Connecté</string>
     <string name="tv_status_stopped">Arrêté</string>
     <string name="tv_status_error">Erreur</string>
-    <string name="tv_ready_title">Prêt pour AirPlay</string>
-    <string name="tv_ready_hint">Sur votre iPhone, ouvrez le Centre de contrôle ou Apple Music, touchez AirPlay puis choisissez « %1$s ».</string>
+    <string name="tv_pick_this_screen">Sur votre iPhone, touchez AirPlay dans le Centre de contrôle ou dans Apple Music, puis choisissez cet écran.</string>
+    <string name="volume_label">Volume</string>
     <string name="tv_connecting">Connexion en cours…</string>
     <string name="tv_stopped_hint">Démarrez le serveur pour que la télé soit visible depuis vos appareils Apple.</string>
     <string name="tv_error_hint">Vérifiez la connexion Wi-Fi, puis relancez le serveur.</string>
