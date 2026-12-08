@@ -19,6 +19,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -72,7 +73,11 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -234,28 +239,43 @@ private fun SleeveLayout(
     }
 }
 
-// poster title: the shorter the title, the bigger it gets
-@Composable
-private fun PosterTitle(text: String, maxLines: Int = 3) {
-    val p = LocalSleeve.current
-    val size: TextUnit = when {
-        text.length <= 16 -> 92.sp
-        text.length <= 30 -> 76.sp
-        text.length <= 48 -> 60.sp
-        else -> 46.sp
+// poster title: the biggest size at which it fits in maxLines without cutting a word in two
+private val PosterSizes = listOf(92.sp, 80.sp, 70.sp, 62.sp, 54.sp, 46.sp, 40.sp, 34.sp)
+
+private fun posterStyle(size: TextUnit) = TextStyle(
+    fontFamily = SleeveDisplay,
+    fontWeight = FontWeight.ExtraBold,
+    fontSize = size,
+    lineHeight = 0.88.em,
+)
+
+private fun TextLayoutResult.breaksWords(text: String): Boolean {
+    for (i in 0 until lineCount - 1) {
+        val end = getLineEnd(i, visibleEnd = false)
+        if (end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit()) return true
     }
-    Text(
-        text,
-        color = p.ink,
-        style = TextStyle(
-            fontFamily = SleeveDisplay,
-            fontWeight = FontWeight.ExtraBold,
-            fontSize = size,
-            lineHeight = 0.88.em,
-        ),
-        maxLines = maxLines,
-        overflow = TextOverflow.Ellipsis,
-    )
+    return false
+}
+
+@Composable
+private fun PosterTitle(text: String, maxLines: Int = 2) {
+    val p = LocalSleeve.current
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val maxWidth = constraints.maxWidth
+        val style = remember(text, maxWidth, maxLines) {
+            PosterSizes.map(::posterStyle).firstOrNull { st ->
+                val r = measurer.measure(
+                    text = AnnotatedString(text),
+                    style = st,
+                    maxLines = maxLines,
+                    constraints = Constraints(maxWidth = maxWidth),
+                )
+                !r.hasVisualOverflow && !r.breaksWords(text)
+            } ?: posterStyle(PosterSizes.last())
+        }
+        Text(text, color = p.ink, style = style, maxLines = maxLines, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable
@@ -266,10 +286,12 @@ private fun BodyText(
     weight: FontWeight = FontWeight.Normal,
     maxLines: Int = Int.MAX_VALUE,
     modifier: Modifier = Modifier,
+    softWrap: Boolean = true,
 ) {
     Text(
         text,
         modifier = modifier,
+        softWrap = softWrap,
         color = color,
         fontFamily = SleeveText,
         fontWeight = weight,
@@ -341,6 +363,8 @@ private fun SleeveTextButton(
             fontFamily = SleeveText,
             fontWeight = if (outlined || emphasis) FontWeight.SemiBold else FontWeight.Medium,
             fontSize = size,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }
@@ -362,15 +386,24 @@ private fun TvTopBar(
     val actionsAlpha by animateFloatAsState(if (actionsVisible) 1f else 0f, tween(300), label = "actions")
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        // while playing, the TV name is useful context; on the idle screen it is the big title
-        if (mode == TvMode.NOW_PLAYING || mode == TvMode.MIRRORING) {
-            BodyText(serverName.ifBlank { Prefs.SERVER_NAME.def }, 15.sp, p.inkSoft, maxLines = 1)
-        }
-        Spacer(Modifier.weight(1f))
-        Row(
-            Modifier.graphicsLayer { alpha = actionsAlpha },
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        // while playing the TV name sits here at rest and gives way to the actions on a key
+        // press; on the idle screen the name is the big title instead
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+            if (mode == TvMode.NOW_PLAYING || mode == TvMode.MIRRORING) {
+                BodyText(
+                    serverName.ifBlank { Prefs.SERVER_NAME.def },
+                    15.sp,
+                    p.inkSoft,
+                    maxLines = 1,
+                    modifier = Modifier.graphicsLayer { alpha = 1f - actionsAlpha },
+                )
+            }
+            Row(
+                Modifier
+                    .align(Alignment.CenterEnd)
+                    .graphicsLayer { alpha = actionsAlpha },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
             if (update.pendingInfo() != null) {
                 SleeveTextButton(stringResource(R.string.update_available_short), onUpdate, emphasis = true)
                 Spacer(Modifier.width(6.dp))
@@ -378,6 +411,7 @@ private fun TvTopBar(
             SleeveTextButton(stringResource(R.string.tab_logs), onLogs)
             Spacer(Modifier.width(6.dp))
             SleeveTextButton(stringResource(R.string.tab_settings), onSettings)
+            }
         }
         Spacer(Modifier.width(18.dp))
         TvClock()
@@ -397,7 +431,7 @@ private fun TvClock() {
             delay(60_000L - System.currentTimeMillis() % 60_000L + 50)
         }
     }
-    BodyText(now, 15.sp, p.inkSoft)
+    BodyText(now, 15.sp, p.inkSoft, maxLines = 1, softWrap = false)
 }
 
 // ---------------------------------------------------------------- now playing
@@ -564,7 +598,7 @@ private fun TvIdle(viewModel: MainViewModel, mode: TvMode, onLocalNetwork: () ->
             BodyText(status, 17.sp, p.hot, FontWeight.SemiBold)
             Spacer(Modifier.height(10.dp))
         }
-        PosterTitle(title, maxLines = 2)
+        PosterTitle(title)
         Spacer(Modifier.height(18.dp))
         BodyText(body, 20.sp, p.ink.copy(alpha = 0.8f), modifier = Modifier.widthIn(max = 420.dp))
         Spacer(Modifier.height(30.dp))

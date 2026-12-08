@@ -3,7 +3,10 @@ package io.github.jqssun.airplay.ui.theme
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
@@ -55,6 +58,15 @@ private val TvTypography = Typography().let { t ->
     )
 }
 
+// flat, printed look: barely rounded corners on dialogs, fields and menus
+private val TvShapes = Shapes(
+    extraSmall = RoundedCornerShape(2.dp),
+    small = RoundedCornerShape(3.dp),
+    medium = RoundedCornerShape(4.dp),
+    large = RoundedCornerShape(4.dp),
+    extraLarge = RoundedCornerShape(6.dp),
+)
+
 @Composable
 fun AirPlayTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -71,6 +83,6 @@ fun AirPlayTheme(
         else -> lightColorScheme()
     }
 
-    if (tv) MaterialTheme(colorScheme = colorScheme, typography = TvTypography, content = content)
+    if (tv) MaterialTheme(colorScheme = colorScheme, typography = TvTypography, shapes = TvShapes, content = content)
     else MaterialTheme(colorScheme = colorScheme, content = content)
 }
