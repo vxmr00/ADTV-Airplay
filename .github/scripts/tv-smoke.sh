@@ -51,6 +51,32 @@ key KEYCODE_DPAD_UP KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEYCODE_DPAD_RIGHT KEY
 shot 06-journaux 4
 key KEYCODE_BACK
 
+# standby: screen off/on must make the idle server announce itself again
+adb shell input keyevent KEYCODE_SLEEP
+sleep 6
+adb shell input keyevent KEYCODE_WAKEUP
+sleep 10
+shot 06b-apres-veille 1
+if adb logcat -d -s AirPlayService | grep -q "Screen on, announcing again"; then
+  echo "Standby: re-announced after screen on"
+else
+  echo "::warning::API $API: no re-announce after screen on"
+fi
+
+# Wi-Fi drop: the server must follow the new network
+if adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1; then
+  sleep 8
+  adb shell cmd connectivity airplane-mode disable
+  sleep 20
+  adb logcat -d -s AirPlayService | grep -E "Network (lost|changed)|Starting server|retrying" | tail -8
+  if adb logcat -d -s AirPlayService | grep -qE "Network changed, announcing again|Starting server \(network available\)"; then
+    echo "Network drop: server followed the reconnect"
+  else
+    echo "::warning::API $API: no reaction to the network reconnect"
+  fi
+  shot 06c-apres-coupure-reseau 1
+fi
+
 # now playing (debug-only demo session with a fake track)
 adb shell am force-stop "$PKG"
 adb shell am start -n "$PKG/$ACT" --ez demo true

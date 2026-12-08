@@ -19,6 +19,8 @@ import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Shader
 import android.media.AudioManager
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.wifi.WifiManager
 import android.os.Binder
 import android.os.Build
@@ -196,7 +198,29 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private var _clientVolSteps = 0
     private val _clientVolTimeout = Runnable { _clientVolDriveEnd() }
 
+    // Messages logged while no screen is attached (boot, standby) are kept and replayed once the
+    // app is opened, so the Logs tab shows what happened in the background.
+    private val _pendingLogs = ArrayDeque<String>()
     var logCallback: ((String) -> Unit)? = null
+        set(value) {
+            field = value
+            if (value == null) return
+            val pending = synchronized(_pendingLogs) { _pendingLogs.toList().also { _pendingLogs.clear() } }
+            pending.forEach(value)
+        }
+
+    private fun _emitLog(msg: String) {
+        val cb = logCallback
+        if (cb != null) {
+            cb(msg)
+            return
+        }
+        val stamp = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+        synchronized(_pendingLogs) {
+            if (_pendingLogs.size >= 300) _pendingLogs.removeFirst()
+            _pendingLogs.addLast("[$stamp] $msg")
+        }
+    }
 
     @Volatile private var _lastPin: String? = null
     var pinCallback: ((String?) -> Unit)? = null
@@ -207,11 +231,11 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     private fun log(msg: String) {
         Log.i(TAG, msg)
-        logCallback?.invoke(msg)
+        _emitLog(msg)
     }
 
     override fun onLog(msg: String) {
-        logCallback?.invoke(msg)
+        _emitLog(msg)
     }
 
     inner class LocalBinder : Binder() {
@@ -369,16 +393,124 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_START_SERVER) {
-            promoteToForeground()
-            _startServer(ensureServiceStarted = false)
-            if (_serverState.value != ServerState.RUNNING) stopSelf(startId)
+        when {
+            intent?.action == ACTION_START_SERVER -> {
+                log("Start requested at boot / after update")
+                _enableKeepAlive()
+                _ensureRunning("boot")
+            }
+            // null intent: the system restarted us after killing the process (START_STICKY)
+            intent == null && prefs[Prefs.BOOT_AUTO_START] -> {
+                log("Service restarted by the system")
+                _enableKeepAlive()
+                _ensureRunning("system restart")
+            }
         }
-        return START_NOT_STICKY
+        return if (_keepAlive) START_STICKY else START_NOT_STICKY
     }
 
     fun startServer() {
+        _enableKeepAlive()
         _startServer(ensureServiceStarted = true)
+        if (_serverState.value != ServerState.RUNNING) _scheduleRetry()
+    }
+
+    // ---------------------------------------------------------------- keep-alive
+    // The TV boots before Wi-Fi is up, and standby drops Wi-Fi: without this the server gave up
+    // at boot, or stayed announced on a dead network after standby, and only reopening the app
+    // made it visible on the iPhone again.
+    private var _keepAlive = false
+    private var _retryDelayMs = 0L
+    private var _lastNetwork: Network? = null
+    private var _networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var _screenReceiver: BroadcastReceiver? = null
+    private val _retry = Runnable { _ensureRunning("retry") }
+
+    private fun _enableKeepAlive() {
+        if (_keepAlive) return
+        _keepAlive = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            val cm = getSystemService(ConnectivityManager::class.java)
+            val cb = object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    _mainHandler.post { _onNetworkAvailable(network) }
+                }
+                override fun onLost(network: Network) {
+                    _mainHandler.post { log("Network lost") }
+                }
+            }
+            runCatching { cm.registerDefaultNetworkCallback(cb) }
+                .onSuccess { _networkCallback = cb }
+                .onFailure { log("Network monitoring unavailable: ${it.javaClass.simpleName}") }
+        }
+        val screen = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                _ensureRunning("screen on")
+            }
+        }
+        runCatching {
+            ContextCompat.registerReceiver(this, screen, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+            _screenReceiver = screen
+        }
+    }
+
+    private fun _disableKeepAlive() {
+        _keepAlive = false
+        _retryDelayMs = 0L
+        _lastNetwork = null
+        _mainHandler.removeCallbacks(_retry)
+        _networkCallback?.let { cb ->
+            runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(cb) }
+        }
+        _networkCallback = null
+        _screenReceiver?.let { runCatching { unregisterReceiver(it) } }
+        _screenReceiver = null
+    }
+
+    private fun _onNetworkAvailable(network: Network) {
+        if (!_keepAlive) return
+        val previous = _lastNetwork
+        _lastNetwork = network
+        when {
+            _serverState.value != ServerState.RUNNING -> _ensureRunning("network available")
+            // reconnected (new network after standby / Wi-Fi drop): announce again on it
+            previous != null && previous != network && _connectionCount.value == 0 -> {
+                log("Network changed, announcing again")
+                _restartServer()
+            }
+        }
+    }
+
+    private fun _ensureRunning(reason: String) {
+        if (!_keepAlive) return
+        _mainHandler.removeCallbacks(_retry)
+        if (_serverState.value == ServerState.RUNNING) {
+            // waking from standby: the mDNS announcement may be stale, refresh it when idle
+            if (reason == "screen on" && _connectionCount.value == 0) {
+                log("Screen on, announcing again")
+                _restartServer()
+            }
+            return
+        }
+        log("Starting server ($reason)")
+        if (!foregroundStarted) {
+            runCatching { promoteToForeground() }
+                .onFailure { log("Foreground start refused: ${it.javaClass.simpleName}") }
+        }
+        _startServer(ensureServiceStarted = false)
+        if (_serverState.value == ServerState.RUNNING) {
+            _retryDelayMs = 0L
+        } else {
+            _scheduleRetry()
+        }
+    }
+
+    private fun _scheduleRetry() {
+        if (!_keepAlive) return
+        _retryDelayMs = if (_retryDelayMs == 0L) 5_000L else (_retryDelayMs * 2).coerceAtMost(5 * 60_000L)
+        log("Server not started, retrying in ${_retryDelayMs / 1000} s")
+        _mainHandler.removeCallbacks(_retry)
+        _mainHandler.postDelayed(_retry, _retryDelayMs)
     }
 
     // First run: advertise the name the user gave the TV ("Salon", "Sony BRAVIA"...) instead of
@@ -585,13 +717,14 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         wifiLock?.let { if (it.isHeld) it.release() }
         wifiLock = null
         _serverState.value = ServerState.ERROR
-        if (foregroundStarted) {
+        if (foregroundStarted && !_keepAlive) {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             foregroundStarted = false
         }
     }
 
     fun stopServer() {
+        _disableKeepAlive()
         _shutdown()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         foregroundStarted = false
@@ -602,7 +735,9 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         if (_serverState.value != ServerState.RUNNING) return
         _shutdown()
         _startServer(ensureServiceStarted = false)
-        if (_serverState.value != ServerState.RUNNING) stopSelf()
+        if (_serverState.value != ServerState.RUNNING) {
+            if (_keepAlive) _scheduleRetry() else stopSelf()
+        }
     }
 
     private fun _shutdown() {
