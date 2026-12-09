@@ -198,14 +198,22 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private var _clientVolSteps = 0
     private val _clientVolTimeout = Runnable { _clientVolDriveEnd() }
 
-    // Messages logged while no screen is attached (boot, standby) are kept and replayed once the
-    // app is opened, so the Logs tab shows what happened in the background.
-    private val _pendingLogs = ArrayDeque<String>()
+    // Messages logged while no screen is attached (boot, standby) go to a file and are replayed in
+    // the Logs tab when the app is opened. A file, not memory: it survives the OS killing the
+    // process in standby, which is exactly what needs diagnosing.
+    private val _pendingLock = Any()
+    private val _pendingFile by lazy { java.io.File(filesDir, "background.log") }
     var logCallback: ((String) -> Unit)? = null
         set(value) {
             field = value
             if (value == null) return
-            val pending = synchronized(_pendingLogs) { _pendingLogs.toList().also { _pendingLogs.clear() } }
+            val pending = synchronized(_pendingLock) {
+                runCatching {
+                    val lines = if (_pendingFile.exists()) _pendingFile.readLines().takeLast(400) else emptyList()
+                    _pendingFile.delete()
+                    lines
+                }.getOrDefault(emptyList())
+            }
             pending.forEach(value)
         }
 
@@ -215,10 +223,14 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             cb(msg)
             return
         }
-        val stamp = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
-        synchronized(_pendingLogs) {
-            if (_pendingLogs.size >= 300) _pendingLogs.removeFirst()
-            _pendingLogs.addLast("[$stamp] $msg")
+        val stamp = java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+        synchronized(_pendingLock) {
+            runCatching {
+                if (_pendingFile.length() > 256 * 1024) {
+                    _pendingFile.writeText(_pendingFile.readLines().takeLast(300).joinToString("\n", postfix = "\n"))
+                }
+                _pendingFile.appendText("[$stamp] $msg\n")
+            }
         }
     }
 
@@ -250,6 +262,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onCreate() {
         super.onCreate()
+        log("Service created (process ${android.os.Process.myPid()})")
         _initServerName()
         createNotificationChannel()
         dacpController = DacpController(this)
@@ -436,7 +449,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
                     _mainHandler.post { _onNetworkAvailable(network) }
                 }
                 override fun onLost(network: Network) {
-                    _mainHandler.post { log("Network lost") }
+                    _mainHandler.post { log("Network lost (${_connectionCount.value} connected)") }
                 }
             }
             runCatching { cm.registerDefaultNetworkCallback(cb) }
@@ -445,11 +458,16 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         }
         val screen = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
-                _ensureRunning("screen on")
+                if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                    log("Screen off (server ${_serverState.value}, ${_connectionCount.value} connected)")
+                } else {
+                    _ensureRunning("screen on")
+                }
             }
         }
         runCatching {
-            ContextCompat.registerReceiver(this, screen, IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+            val filter = IntentFilter(Intent.ACTION_SCREEN_ON).apply { addAction(Intent.ACTION_SCREEN_OFF) }
+            ContextCompat.registerReceiver(this, screen, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
             _screenReceiver = screen
         }
     }
@@ -478,6 +496,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
                 log("Network changed, announcing again")
                 _restartServer()
             }
+            previous != null && previous != network ->
+                log("Network changed, ${_connectionCount.value} still connected: not announcing again")
         }
     }
 
@@ -486,9 +506,13 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         _mainHandler.removeCallbacks(_retry)
         if (_serverState.value == ServerState.RUNNING) {
             // waking from standby: the mDNS announcement may be stale, refresh it when idle
-            if (reason == "screen on" && _connectionCount.value == 0) {
-                log("Screen on, announcing again")
-                _restartServer()
+            if (reason == "screen on") {
+                if (_connectionCount.value == 0) {
+                    log("Screen on, announcing again")
+                    _restartServer()
+                } else {
+                    log("Screen on, ${_connectionCount.value} still connected: not announcing again")
+                }
             }
             return
         }
