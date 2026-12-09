@@ -77,6 +77,29 @@ if adb shell cmd connectivity airplane-mode enable >/dev/null 2>&1; then
   shot 06c-apres-coupure-reseau 1
 fi
 
+# watchdog: kill the process like a TV in standby does; the server must come back by itself
+PID=$(adb shell pidof "$PKG" | tr -d '\r')
+if [ -n "$PID" ]; then
+  key KEYCODE_HOME
+  sleep 2
+  adb shell run-as "$PKG" kill -9 "$PID" || true
+  sleep 3
+  echo "killed $PID, now: '$(adb shell pidof "$PKG" | tr -d '\r')'"
+  for _ in $(seq 1 24); do
+    NEW=$(adb shell pidof "$PKG" | tr -d '\r')
+    [ -n "$NEW" ] && [ "$NEW" != "$PID" ] && adb logcat -d -s AirPlayService | grep -q "Server started" && break
+    sleep 10
+  done
+  NEW=$(adb shell pidof "$PKG" | tr -d '\r')
+  adb logcat -d -s AirPlayService | grep -E "Service created|Start requested|restarted by the system|Starting server" | tail -5
+  adb shell run-as "$PKG" cat files/background.log 2>/dev/null | tail -5
+  if [ -n "$NEW" ] && [ "$NEW" != "$PID" ]; then
+    echo "Watchdog: server process came back ($PID -> $NEW)"
+  else
+    echo "::warning::API $API: server did not come back after the process was killed"
+  fi
+fi
+
 # now playing (debug-only demo session with a fake track)
 adb shell am force-stop "$PKG"
 adb shell am start -n "$PKG/$ACT" --ez demo true

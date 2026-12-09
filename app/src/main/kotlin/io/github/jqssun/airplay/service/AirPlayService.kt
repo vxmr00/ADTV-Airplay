@@ -201,13 +201,12 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     // Messages logged while no screen is attached (boot, standby) go to a file and are replayed in
     // the Logs tab when the app is opened. A file, not memory: it survives the OS killing the
     // process in standby, which is exactly what needs diagnosing.
-    private val _pendingLock = Any()
-    private val _pendingFile by lazy { java.io.File(filesDir, "background.log") }
+    private val _pendingFile by lazy { java.io.File(filesDir, BACKGROUND_LOG) }
     var logCallback: ((String) -> Unit)? = null
         set(value) {
             field = value
             if (value == null) return
-            val pending = synchronized(_pendingLock) {
+            val pending = synchronized(BACKGROUND_LOG_LOCK) {
                 runCatching {
                     val lines = if (_pendingFile.exists()) _pendingFile.readLines().takeLast(400) else emptyList()
                     _pendingFile.delete()
@@ -223,15 +222,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
             cb(msg)
             return
         }
-        val stamp = java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
-        synchronized(_pendingLock) {
-            runCatching {
-                if (_pendingFile.length() > 256 * 1024) {
-                    _pendingFile.writeText(_pendingFile.readLines().takeLast(300).joinToString("\n", postfix = "\n"))
-                }
-                _pendingFile.appendText("[$stamp] $msg\n")
-            }
-        }
+        backgroundLog(this, msg)
     }
 
     @Volatile private var _lastPin: String? = null
@@ -262,6 +253,7 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
 
     override fun onCreate() {
         super.onCreate()
+        alive = true
         log("Service created (process ${android.os.Process.myPid()})")
         _initServerName()
         createNotificationChannel()
@@ -440,6 +432,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     private val _retry = Runnable { _ensureRunning("retry") }
 
     private fun _enableKeepAlive() {
+        Prefs.KEEP_ALIVE_WANTED.write(prefs, true)
+        KeepAlive.schedule(this)
         if (_keepAlive) return
         _keepAlive = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
@@ -747,7 +741,14 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         }
     }
 
+    // explicit stop (Stop button, leaving the app without "run in background"): no comeback
     fun stopServer() {
+        Prefs.KEEP_ALIVE_WANTED.write(prefs, false)
+        KeepAlive.cancel(this)
+        _stop()
+    }
+
+    private fun _stop() {
         _disableKeepAlive()
         _shutdown()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -859,7 +860,8 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
     }
 
     override fun onDestroy() {
-        stopServer()
+        alive = false
+        _stop()
         dacpPlayer.release()
         mediaReceiver?.let {
             try { unregisterReceiver(it) } catch (_: Exception) {}
@@ -1451,6 +1453,25 @@ class AirPlayService : LifecycleService(), RaopCallbackHandler, LogListener {
         const val ACTION_NEXT = "io.github.jqssun.airplay.NEXT"
         const val ACTION_PREV = "io.github.jqssun.airplay.PREV"
         const val ACTION_START_SERVER = "io.github.jqssun.airplay.START_SERVER"
+
+        /** True while a service instance exists in this process (watchdog check). */
+        @Volatile @JvmStatic var alive = false
+            private set
+
+        private const val BACKGROUND_LOG = "background.log"
+        private val BACKGROUND_LOG_LOCK = Any()
+
+        /** Append to the log replayed in the Logs tab next time the app opens (survives process death). */
+        @JvmStatic fun backgroundLog(ctx: Context, msg: String) {
+            val stamp = java.text.SimpleDateFormat("dd/MM HH:mm:ss", java.util.Locale.ROOT).format(java.util.Date())
+            synchronized(BACKGROUND_LOG_LOCK) {
+                runCatching {
+                    val f = java.io.File(ctx.filesDir, BACKGROUND_LOG)
+                    if (f.length() > 256 * 1024) f.writeText(f.readLines().takeLast(300).joinToString("\n", postfix = "\n"))
+                    f.appendText("[$stamp] $msg\n")
+                }
+            }
+        }
         // shared with dpad/double-tap seeks
         const val VIDEO_SEEK_STEP_MS = 10_000L
         const val VIDEO_POLL_PENDING_TIMEOUT_MS = 3_000L

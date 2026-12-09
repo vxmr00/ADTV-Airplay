@@ -76,6 +76,8 @@ object Prefs {
     val SERVER_PORT = int("server_port", 7000, 1..65535, restart = true)
     val AUTO_START = bool("auto_start", true)
     val BOOT_AUTO_START = bool("boot_auto_start", true)
+    // server was started and not explicitly stopped: the standby watchdog may bring it back
+    val KEEP_ALIVE_WANTED = bool("keep_alive_wanted", false)
     val RUN_IN_BACKGROUND = bool("run_in_background", true)
     val H265 = tri("h265", restart = true)
     val ENFORCE_SDR = bool("enforce_sdr", true, restart = true)
